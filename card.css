@@ -1,0 +1,26 @@
+/* 球員卡：位置都用卡寬的百分比，卡多大字就多大 */
+.pc { container-type: inline-size; width: min(100%, 360px); margin: 0 auto; perspective: 1200px; }
+.pc-in { --x: 0; --y: 0; position: relative; width: 100%; aspect-ratio: 845 / 1184; color: #1B2A22; cursor: pointer; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3, 1.2, .5, 1); transform: rotateX(calc(var(--y) * -5deg)) rotateY(calc(var(--x) * 6deg)); }
+.pc-in.back { transform: rotateY(180deg); }
+.pc-f, .pc-b { position: absolute; inset: 0; border-radius: 3.2cqw; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: #F1E8D2; box-shadow: 0 8px 24px rgba(0, 0, 0, .14); }
+.pc-b { transform: rotateY(180deg); }
+.pc-fr, .pc-sh, .pc-ph, .pc-no, .pc-nm, .pc-lt, .pc-t, .pc-n2, .pc-tb { position: absolute; }
+.pc-fr { inset: 0; background: url(art/card-retro.webp) center / 100% 100% no-repeat; } .pc-b .pc-fr { background-image: url(art/card-back.webp); }
+.pc-ph { left: 12%; top: 9%; width: 76.5%; height: 70%; object-fit: cover; filter: brightness(1.12) contrast(1.1) saturate(1.06); }
+.pc-no { left: 7.3%; top: 5.3%; width: 15.2%; height: 10.8%; display: grid; place-items: center; font-size: 11cqw; line-height: 1; letter-spacing: -.05em; color: #A62B2B; }
+.pc-nm { left: 13%; right: 13%; top: 78.4%; height: 9.2%; display: flex; align-items: center; justify-content: space-between; gap: 3cqw; color: #14503E; }
+.pc-nm b { font-size: 7.8cqw; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pc-nm .num { font-size: 6cqw; color: #14503E; flex: none; } .pc-av { flex: none; display: grid; justify-items: end; } .pc-av i { font-style: normal; font-size: 3.6cqw; line-height: 1; font-weight: 700; } .pc-av i + b { line-height: 1.05; }
+.pc-lt { left: 21%; right: 21%; top: 88.6%; height: 7.4%; display: grid; place-items: center; font-size: 4.17cqw; font-weight: 700; color: #F6EEDC; white-space: nowrap; }
+.pc-t { left: 17%; right: 17%; top: 7.6%; height: 7%; display: grid; place-items: center; font-size: 7cqw; color: #F6EEDC; white-space: nowrap; overflow: hidden; }
+.pc-n2 { left: 38%; right: 38%; top: 14.6%; height: 5%; display: grid; place-items: center; font-size: 6cqw; color: #A62B2B; }
+.pc-h1 { left: 24%; right: 24%; top: 20%; height: 5.6%; display: grid; place-items: center; font-size: 4.7cqw; line-height: 1; color: #FFF; background: #14503E; clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); z-index: 1; }
+.pc-b .pc-fr::after { content: ''; position: absolute; left: 9.4%; right: 9.4%; top: 20.6%; bottom: 7.4%; background: #F2E6CC; }
+.pc-tb { left: 9.6%; right: 9.6%; top: 27%; bottom: 8%; background: #F2E6CC; }
+.pc-tb table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.pc-tb table :is(th, td) { position: static; background: none; border: 1px solid #14503E; text-align: center; padding: 0; white-space: nowrap; color: #1B2A22; font-size: 4cqw; font-weight: 700; } .pc-tb table tr:not(:first-child) th { font-size: 3.5cqw; }
+.pc-tb table tr:first-child > * { font-size: 3cqw; color: #A62B2B; } .pc-tb table :is(th:first-child) { width: 12.5%; } .pc-tb table tr:first-child td:last-child { width: 14%; }
+.pc-tb table tr { height: calc(100% / 9); }
+.pc-tb .sum { background: #EFE3C8; }
+.pc-sh { inset: 0; pointer-events: none; background: radial-gradient(circle at 0 0, rgba(255, 255, 255, .08), transparent 32%); }
+@media (prefers-reduced-motion: reduce) { .pc-in { transition: none; } }
+.pc-h1 { position: absolute; }

@@ -1,0 +1,88 @@
+/* 外觀照 Muse 規格（personal-hub muse/完成單/20261223-0936-team-stats-重新設計介面.md）：
+   黑白灰＋一個綠；紅只給出局和進行中；頁邊 20、卡片圓角 20、按鈕高 54。字體照規則用 JJSans。 */
+@font-face { font-family: JJSans; src: url(fonts/jj-sans-400.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: JJSans; src: url(fonts/jj-sans-700.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+:root {
+  color-scheme: light dark;
+  --bg: #F5F5F7; --card: #FFF; --ink: #1D1D1F; --sub: #5F5F64; --line: #D2D2D7; --fill: #EAEAEE; --seg: #FFF; --edge: #B9B9C0; --off: #AEAEB2;
+  --main: #0B5D3B; --on-main: #FFF; --out: #D70015; --warn: #A34700; --blur: rgba(245,245,247,.86);
+  --solid: #0B5D3B; --green: #0B5D3B; --dark: #052E21; --on: #FFF; --on2: #B9D6C9; --clay: #0B5D3B; --clay2: #FFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #000; --card: #1C1C1E; --ink: #F5F5F7; --sub: #A1A1A6; --line: #38383A; --fill: #2C2C2E; --seg: #636366; --edge: #545458; --off: #6E6E73; --main: #30D158; --solid: #12734B; --clay: #30D158; --out: #FF7B70; --warn: #FFB340; --blur: rgba(0,0,0,.86); }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+body { margin: 0; font: 400 17px/1.35 JJSans, -apple-system, system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 32px; line-height: 1.2; }
+h2 { font-size: 22px; line-height: 1.25; }
+b, strong, h1, h2, h3, th { font-weight: 700; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.small { font-size: 15px; color: var(--sub); }
+.foot-note { font-size: 13px; color: var(--sub); padding: 0 2px; }
+.num { font-variant-numeric: tabular-nums; }
+.tint { color: var(--main); }
+
+/* 圖示：Framework7 Icons（MIT 授權），iOS 線條風 */
+.ic { display: inline-block; width: 24px; height: 24px; flex: none; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+.ic-house { --i: url(icons/ui/house.svg); } .ic-rank { --i: url(icons/ui/list_number.svg); } .ic-people { --i: url(icons/ui/person_2.svg); }
+.ic-calendar { --i: url(icons/ui/calendar.svg); } .ic-back { --i: url(icons/ui/chevron_left.svg); } .ic-next { --i: url(icons/ui/chevron_right.svg); }
+.ic-more { --i: url(icons/ui/ellipsis_circle.svg); } .ic-drag { --i: url(icons/ui/line_horizontal_3.svg); } .ic-remove { --i: url(icons/ui/minus_circle.svg); }
+.ic-play { --i: url(icons/ui/play_circle.svg); } .ic-film { --i: url(icons/ui/film.svg); } .ic-chart { --i: url(icons/ui/chart_bar.svg); } .ic-check { --i: url(icons/ui/checkmark_alt.svg); }
+.ic-next { width: 14px; height: 14px; color: var(--sub); opacity: .7; }
+
+/* 白色分組清單 */
+.group { background: var(--card); border-radius: 12px; overflow: hidden; }
+.cell { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 18px; text-align: left; position: relative; }
+.cell + .cell::before, .cell + p + .cell::before { content: ''; position: absolute; top: 0; left: 18px; right: 18px; border-top: 1px solid var(--line); transform: scaleY(.5); }
+.cell > .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cell .val { color: var(--sub); font-variant-numeric: tabular-nums; }
+button.cell:active, a.cell:active { background: var(--fill); }
+.sect { font-size: 20px; font-weight: 700; padding: 14px 2px 0; display: flex; justify-content: space-between; align-items: center; line-height: 1.25; }
+.sect a, .sect button { min-width: 44px; justify-content: flex-end; font-size: 15px; font-weight: 400; color: var(--main); min-height: 44px; margin: -10px 0; display: flex; align-items: center; }
+.card { background: var(--card); border-radius: 12px; padding: 16px; }
+
+.btn { min-height: 52px; padding: 8px 16px; border-radius: 14px; font-weight: 700; line-height: 1.25; background: var(--fill); color: var(--ink); display: flex; align-items: center; justify-content: center; text-align: center; gap: 8px; width: 100%; font-size: 17px; }
+.btn.main { background: var(--solid); color: var(--on-main); }
+.btn.danger { color: var(--out); }
+.card .btn:not(.main), .group .btn:not(.main) { background: var(--bg); }
+.btn, .key { transition: transform .2s cubic-bezier(.3, 1.4, .6, 1), opacity .15s; }
+.btn:active, .key:active { transform: scale(.96); opacity: .7; }
+.btn:disabled { background: var(--fill); color: var(--sub); }
+.seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); }
+.seg > * { flex: 1; min-height: 44px; border-radius: 8px; font-size: 15px; display: grid; place-items: center; text-align: center; line-height: 1.2; min-width: 0; }
+.seg > .on { background: var(--seg); color: var(--ink); font-weight: 700; box-shadow: 0 1px 4px rgba(0,0,0,.14); }
+
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.scroll.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 15px; }
+th, td { padding: 10px 8px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+th { font-size: 13px; font-weight: 400; color: var(--sub); }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); padding-left: 18px; }
+.line th, .line td { padding: 10px 3px; } .line th:first-child, .line td:first-child { max-width: 88px; padding-left: 18px; overflow: hidden; text-overflow: ellipsis; } .line td:last-child { padding-right: 12px; }
+
+/* 底部分頁列 */
+.tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; background: var(--dark); padding-bottom: env(safe-area-inset-bottom); }
+.tabbar > div { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
+.tabbar a { min-height: 54px; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 13px; line-height: 1.2; color: var(--on2); }
+.tabbar a.on { color: #FFF; font-weight: 700; } .tabbar a:last-child { border-left: 1px solid rgba(255, 255, 255, .22); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* 一張大比分：首頁進行中的比賽 */
+.hero { display: grid; gap: 14px; }
+.live { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--out); } .live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.hero .teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8px; } .hero .teams > div { min-width: 0; } .hero .teams > div:last-child { text-align: right; }
+.hero .teams span { display: block; font-size: 15px; font-weight: 700; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero .teams b { font-size: 56px; line-height: 1; letter-spacing: -.02em; } .hero .teams i { font-style: normal; font-size: 22px; color: var(--sub); padding-bottom: 14px; }
+.hero .meta { display: flex; justify-content: space-between; align-items: center; font-size: 15px; border-top: 1px solid var(--line); padding-top: 12px; }
+.line th:last-child, .line td:last-child { border-left: 1.5px solid var(--edge); }
+
+/* 欄位說明：點開才看 */
+.words { margin-top: 16px; font-size: 15px; } .words summary { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; cursor: pointer; list-style: none; font-weight: 700; color: var(--main); } .words summary::-webkit-details-marker { display: none; } .words[open] summary .ic { transform: rotate(90deg); }
+.words dl { margin: 0; border-top: 1px solid var(--line); } .words dl > div { display: grid; grid-template-columns: 88px 1fr; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); } .words dt { font-size: 15px; font-weight: 700; color: var(--ink); } .words dd { margin: 0; font-size: 15px; font-weight: 400; line-height: 1.5; color: var(--sub); white-space: normal; }
