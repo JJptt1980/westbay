@@ -1,6 +1,6 @@
 // 18 號球員卡：卡框是 Gemini 畫的（art/），照片只放在自己的電腦和手機（private/，不進 git）。點一下翻面，手指滑過有反光。
 import { avg, fmtRate } from './core/stats.js';
-export const STAR = { num: '18', photo: 'private/star-18.jpg' };
+export const STAR = { num: '18', photo: 'private/star-18.jpg', small: 'private/star-18-s.jpg' };
 
 /** o：{ esc, name（沒有就寫背號）, team, year, line（這一年的成績，沒有就 null）, years:[{y,l}]（新的在前）, total（生涯，沒有就 null） }。背面照傳統球員卡：逐年成績和生涯合計 */
 export function card(o) {

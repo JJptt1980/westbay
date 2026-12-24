@@ -49,7 +49,9 @@ export async function run(remote, file, get, put, storage = localStorage, clock 
   s = snapshot(get(), readSide(storage), clock());
   const all = oneEach(merge(s.snap, parseSnapshot(got.snapshot, OPT), clock(), { keepDeletedDays: NEVER }).snapshot), at = clock();
   if (sameData(all, s.snap)) { storage.setItem(SIDE, text({ ...s.side, at })); return { changed: false, at }; }
-  if (put(toDB(all, get())) === false) return { changed: false, waiting: true, at };
+  // 只有時間記號不一樣、內容一樣：不用換，畫面才不會一直重新載入
+  const next = toDB(all, get()); if (text(next) === text(get())) { storage.setItem(SIDE, text(sideOf(all, at))); return { changed: false, at }; }
+  if (put(next) === false) return { changed: false, waiting: true, at };
   storage.setItem(SIDE, text(sideOf(all, at))); return { changed: true, at };
 }
 

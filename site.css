@@ -100,8 +100,14 @@ select { background: linear-gradient(45deg, transparent 50%, var(--sub) 50%) cal
   .plays { max-height: 1100px; overflow-y: auto; border: 1px solid var(--line); border-radius: 18px; gap: 0; } .p-half { border: 0; border-radius: 0; } li { font-size: 15px; }
 }
 /* 精華影片：直接在頁面裡看 */
-.clip { margin: 0; border-radius: 18px; overflow: hidden; background: var(--dark); color: var(--on); } .clip video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; object-fit: contain; } .clip figcaption { padding: 14px 16px 16px; } .clip b { display: block; font-size: 18px; } .clip span { color: var(--on2); font-size: 14px; }
+.clip { margin: 0; border-radius: 18px; overflow: hidden; background: var(--dark); color: var(--on); } .cover { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: #FFF; cursor: pointer; } .cover .ic { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; filter: drop-shadow(0 1px 8px rgba(0, 0, 0, .7)); } .clip :is(video, img) { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; object-fit: contain; } .clip figcaption { padding: 14px 16px 16px; } .clip b { display: block; font-size: 18px; } .clip span { color: var(--on2); font-size: 14px; }
 .lead a > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .named :is(.plays, .g-top) li { grid-template-columns: 84px 1fr auto; } .named .g-top li { grid-template-columns: 84px 1fr; } .named :is(.plays, .g-top) li > b { white-space: nowrap; } #box td:first-child { white-space: nowrap; }
 /* 公開版少一個「記分」 */
 [data-public] .tabbar > div { grid-template-columns: repeat(4, 1fr); } [data-public] .tabbar a:last-child { border-left: 0; } [data-public] .topbar nav a:last-child { margin-left: 0; padding-left: 18px; } [data-public] .topbar nav a:last-child::before { content: none; }
+/* Muse 12-24 五點：影片放大、照片補背號、背號和名字分開、未命名、手機成績表露出整欄 */
+.films:has(> :only-child) { grid-template-columns: minmax(0, 760px); }
+.bd:has(em) { overflow: visible; position: relative; } .bd:has(em) img { position: absolute; inset: 0; border-radius: 50%; } .bd em { position: absolute; right: -5px; bottom: -4px; min-width: 20px; height: 20px; padding: 0 3px; border-radius: 10px; display: grid; place-items: center; background: var(--solid); color: #FFF; font-style: normal; font-size: 11px; font-weight: 700; line-height: 1; width: auto !important; }
+.no { font-size: 13px; font-weight: 400; color: var(--sub); margin-right: 6px; } .nn { font-size: 15px !important; font-weight: 400; color: var(--sub); }
+.named .boxes .big td:first-child a { display: block; white-space: nowrap; font-size: 15px; font-weight: 600; } .named .boxes .big :is(th, td) { padding-left: 4px; padding-right: 4px; } .named .boxes .big :is(th, td):first-child { padding-left: 10px; max-width: none; width: 104px; }
+@media (max-width: 1023px) { .named #stats .bd { width: 28px; height: 28px; font-size: 13px; } .named #stats :is(th, td):first-child { padding-left: 4px; padding-right: 2px; } .named #stats td:first-child a { gap: 8px; font-size: 15px; } }

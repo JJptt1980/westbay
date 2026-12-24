@@ -25,11 +25,14 @@ const useDemo = !pub && (src === 'demo' || (src !== 'me' && !hasMine && !own)), 
 const raw = useDemo ? demoDB() : { ...(mine || store.emptyDB()), games: (mine?.games || []).filter((g) => src || !isTest(g)) };
 // 成績一律用「公開版」資料算，名字另外拿，只有自己家的網址才有
 const db = { ...store.toPublic(raw), videos: raw.videos }, nick = own ? Object.fromEntries(raw.players.map((p) => [p.id, p.nick])) : {};
-root.classList.toggle('named', Object.values(nick).some(Boolean));   // 有名字的欄位要寬一點
+root.classList.toggle('named', !!Object.values(nick).some(Boolean));   // 有名字的欄位要寬一點
 const st = buildStats(db);
 const num = (id) => esc(st.players[id]?.player.num ?? '?');
 /** 旁邊已經有背號就只寫名字；單獨出現就「18 名字」。沒有名字寫「18 號」 */
 const name = (id) => (nick[id] ? esc(nick[id]) : `${num(id)} 號`), full = (id) => (nick[id] ? `${num(id)} ${esc(nick[id])}` : `${num(id)} 號`);
+const anyName = Object.values(nick).some(Boolean);
+/** label：旁邊有背號圓圈的，還沒有名字就寫「未命名」，不把號碼寫兩次；公開版大家都沒名字，照寫幾號。tag：表格裡背號小一點、灰一點 */
+const label = (id) => (anyName && !nick[id] ? '<span class="nn">未命名</span>' : name(id)), tag = (id) => (nick[id] ? `<small class="no">${num(id)}</small>${esc(nick[id])}` : full(id));
 const yearsAll = st.years.length ? st.years : [String(new Date().getFullYear())];
 let year = yearsAll[0];
 
@@ -55,7 +58,7 @@ const back = (to, label) => `<a class="back" href="#/${to}" aria-label="返回${
 const lost = (to, label, t) => wrap(`${back(to, label)}<p class="none">${t}</p>`);
 const title = (t, side = '') => `<div class="title"><h1>${t}</h1>${side}</div>`;
 /** 背號圓標；有照片的放照片，照片讀不到就換回背號 */
-const badge = (p, k = '') => (!useDemo && p.num === STAR.num ? `<i class="bd num ${k}"><img src="${STAR.photo}" alt="" onerror="this.replaceWith('${STAR.num}')"></i>` : `<i class="bd num ${k}">${esc(p.num)}</i>`);
+const badge = (p, k = '') => (!useDemo && p.num === STAR.num ? `<i class="bd num ${k}"><img src="${k === 'huge' ? STAR.photo : STAR.small}" alt="" onerror="this.parentElement.textContent='${STAR.num}'">${k === 'huge' ? '' : `<em>${STAR.num}</em>`}</i>` : `<i class="bd num ${k}">${esc(p.num)}</i>`);
 const shown = () => st.games.filter((g) => year === 'all' || yearOf(g.game) === year);
 const opp = (g) => esc(g.opponent || '對手');
 const side = (n, v, w) => `<div class="${w ? 'win' : ''}"><span>${n}</span><b class="num">${v}</b></div>`;
@@ -81,7 +84,14 @@ function lineScore({ game: g, s }) {
 const filmText = (v) => `<b>${esc(v.title || `${v.year} 年度精華`)}</b><span>${v.year}${v.playerId ? `・${full(v.playerId)}` : ''}</span>`;
 /** 影片放在記分的電腦上，手機 App 也跟同一個網址拿，加新影片不用重裝 App */
 const media = (u) => (share.where() ? new URL('../' + u, share.where()).href : u);
-const films = (list) => (list.length ? `<section>${sec('精華影片')}<div class="films">${list.map((v) => `${/^private\/[\w-]+\.mp4$/.test(v.url) ? `<figure class="clip"><video controls playsinline preload="metadata" src="${esc(media(v.url))}" poster="${esc(media(v.url.replace('.mp4', '.jpg')))}" aria-label="${esc(v.title)}"></video><figcaption>${filmText(v)}</figcaption></figure>` : `<a class="film" href="${esc(v.url)}" target="_blank" rel="noopener">${ic('play')}<div>${filmText(v)}</div></a>`}`).join('')}</div></section>` : '');
+/** 一進頁面只放封面，按下才建播放器。離開、換頁、重畫之前先停掉換回封面，電腦的聲音才會放掉 */
+const stopClips = () => document.querySelectorAll('.clip video').forEach((v) => { v.pause(); v.replaceWith(v.cover); v.removeAttribute('src'); v.load(); });
+function playClip(cover) {
+  stopClips(); const v = document.createElement('video'); v.cover = cover; v.controls = v.playsInline = true; v.poster = cover.querySelector('img').src; v.setAttribute('aria-label', cover.getAttribute('aria-label').slice(3)); v.src = cover.dataset.play;
+  cover.replaceWith(v); v.focus(); v.play().catch(() => { /* 瀏覽器不讓自動播就等他按 */ });
+}
+addEventListener('pagehide', stopClips);
+const films = (list) => (list.length ? `<section>${sec('精華影片')}<div class="films">${list.map((v) => `${/^private\/[\w-]+\.mp4$/.test(v.url) ? `<figure class="clip"><button class="cover" data-play="${esc(media(v.url))}" aria-label="播放 ${esc(v.title)}"><img src="${esc(media(v.url.replace('.mp4', '.jpg')))}" alt="">${ic('play')}</button><figcaption>${filmText(v)}</figcaption></figure>` : `<a class="film" href="${esc(v.url)}" target="_blank" rel="noopener">${ic('play')}<div>${filmText(v)}</div></a>`}`).join('')}</div></section>` : '');
 
 /* 首頁：只講球隊 */
 function home() {
@@ -108,14 +118,14 @@ function stats(what) {
   const rate = Object.values(KEY).includes(order.k), n = year === 'all' ? Object.values(st.seasons).reduce((t, s) => t + s.games, 0) : st.seasons[year]?.games || 0, col = COLS.find((c) => keyOf(c) === order.k);
   const all = Object.values(st.players).map((p) => ({ p: p.player, l: year === 'all' ? p.career : p.seasons[year] })).filter((r) => r.l?.pa), rows = all.filter((r) => !rate || r.l.pa >= minPA(n));
   rows.sort((a, b) => ((valOf(col, b.l) ?? -1) - (valOf(col, a.l) ?? -1)) * (order.up ? -1 : 1) || b.l.pa - a.l.pa || byNum(a.p, b.p));
-  return wrap(`${title('成績')}<div class="bar">${seg}${pickYear(true)}</div>${all.length ? `<div class="one"><div class="chips">${['avg', 'h', 'rbi', 'r', 'ops', 'hr', 'b2', 'b3', 'bb', 'k', 'obp', 'slg'].map((k) => `<button data-sort="${k}" class="${k === order.k ? 'on' : ''}">${COLS.find((c) => keyOf(c) === k)[0]}</button>`).join('')}</div>${rows.map((r) => { const v = valOf(col, r.l); return `<a href="#/p/${r.p.id}"><em class="num">${rows.findIndex((q) => valOf(col, q.l) === v) + 1}</em>${badge(r.p)}<span>${name(r.p.id)}</span><b class="num">${rate ? fmtRate(v) : v}</b></a>`; }).join('')}<h2>完整成績</h2><p class="tip">左右滑看全部欄位</p></div><div class="scroll big"><table id="stats"><tr><th>球員</th>${tableCols().map((c) => { const k = keyOf(c), on = k === order.k; return `<th class="${on ? 'on' : ''}" aria-sort="${on ? (order.up ? 'ascending' : 'descending') : 'none'}"><button data-sort="${k}">${c[0]}${on ? `<i>${order.up ? '▲' : '▼'}</i>` : ''}</button></th>`; }).join('')}</tr>
-    ${rows.map((r) => `<tr><td><a href="#/p/${r.p.id}">${badge(r.p)}<b>${name(r.p.id)}</b></a></td>${tableCols().map((c) => `<td class="${keyOf(c) === order.k ? 'on' : ''}">${typeof c[1] === 'function' ? fmtRate(valOf(c, r.l)) : valOf(c, r.l)}</td>`).join('')}</tr>`).join('')}</table></div>
+  return wrap(`${title('成績')}<div class="bar">${seg}${pickYear(true)}</div>${all.length ? `<div class="one"><div class="chips">${['avg', 'h', 'rbi', 'r', 'ops', 'hr', 'b2', 'b3', 'bb', 'k', 'obp', 'slg'].map((k) => `<button data-sort="${k}" class="${k === order.k ? 'on' : ''}">${COLS.find((c) => keyOf(c) === k)[0]}</button>`).join('')}</div>${rows.map((r) => { const v = valOf(col, r.l); return `<a href="#/p/${r.p.id}"><em class="num">${rows.findIndex((q) => valOf(col, q.l) === v) + 1}</em>${badge(r.p)}<span>${label(r.p.id)}</span><b class="num">${rate ? fmtRate(v) : v}</b></a>`; }).join('')}<h2>完整成績</h2><p class="tip">左右滑看全部欄位</p></div><div class="scroll big"><table id="stats"><tr><th>球員</th>${tableCols().map((c) => { const k = keyOf(c), on = k === order.k; return `<th class="${on ? 'on' : ''}" aria-sort="${on ? (order.up ? 'ascending' : 'descending') : 'none'}"><button data-sort="${k}">${c[0]}${on ? `<i>${order.up ? '▲' : '▼'}</i>` : ''}</button></th>`; }).join('')}</tr>
+    ${rows.map((r) => `<tr><td><a href="#/p/${r.p.id}">${badge(r.p)}<b>${label(r.p.id)}</b></a></td>${tableCols().map((c) => `<td class="${keyOf(c) === order.k ? 'on' : ''}">${typeof c[1] === 'function' ? fmtRate(valOf(c, r.l)) : valOf(c, r.l)}</td>`).join('')}</tr>`).join('')}</table></div>
     <p class="tip">點欄位名稱可以排序。${rate && rows.length < all.length ? `比率類要滿 ${minPA(n)} 個打席才列入。` : ''}</p>${words()}` : empty}`);
 }
 /* 球員名單 */
 function players() {
   const list = db.players.filter((p) => st.players[p.id].games.length).sort(byNum);
-  return wrap(`${title('球員')}${list.length ? `<div class="roster">${list.map((p) => { const c = st.players[p.id].career; return `<a href="#/p/${p.id}">${badge(p, 'big')}<div><b>${name(p.id)}</b><span class="num">${c.g} 場・打擊率 ${fmtRate(avg(c))}</span></div>${ic('next')}</a>`; }).join('')}</div>` : empty}${pub ? '' : `<a class="to-list" href="index.html#/team">改球員名單${ic('next')}</a>`}`);
+  return wrap(`${title('球員')}${list.length ? `<div class="roster">${list.map((p) => { const c = st.players[p.id].career; return `<a href="#/p/${p.id}">${badge(p, 'big')}<div><b>${label(p.id)}</b><span class="num">${c.g} 場・打擊率 ${fmtRate(avg(c))}</span></div>${ic('next')}</a>`; }).join('')}</div>` : empty}${pub ? '' : `<a class="to-list" href="index.html#/team">改球員名單${ic('next')}</a>`}`);
 }
 /* 個人頁：橫幅、今年和生涯、球員卡、歷年、每場 */
 const NOW = [['場', 'g'], ['打數', 'ab'], ['打擊率', avg], ['全壘打', 'hr'], ['打點', 'rbi'], ['得分', 'r'], ['OPS', ops]];
@@ -132,7 +142,7 @@ function player(id) {
 }
 /* 比賽：每場一列，比分、逐局、這場打得最好的人 */
 const best = (stats) => Object.entries(stats).filter(([, l]) => l.h).sort(([, a], [, b]) => b.h - a.h || b.tb - a.tb || b.rbi - a.rbi).slice(0, 3)
-  .map(([p, l]) => `<li><b>${full(p)}</b><span>${[`${l.ab} 打數 ${l.h} 安打`, l.hr && `${l.hr} 全壘打`, l.rbi && `${l.rbi} 打點`].filter(Boolean).join('、')}</span></li>`).join('');
+  .map(([p, l]) => `<li><b>${tag(p)}</b><span>${[`${l.ab} 打數 ${l.h} 安打`, l.hr && `${l.hr} 全壘打`, l.rbi && `${l.rbi} 打點`].filter(Boolean).join('、')}</span></li>`).join('');
 function games() {
   const row = (n, v, w) => `<p class="${w ? 'win' : ''}"><span>${n}</span><b class="num">${v}</b></p>`, gs = shown();
   const t = { w: 0, l: 0, t: 0, rs: 0, ra: 0 }; for (const y of year === 'all' ? st.years : [year]) for (const k in t) t[k] += st.seasons[y]?.[k] || 0;
@@ -147,14 +157,14 @@ function game(id) {
   const extra = (list, name, look) => [['二壘安打', 'b2'], ['三壘安打', 'b3'], ['全壘打', 'hr']].map(([t, k]) => { const l = list.filter((p) => look[p][k]); return l.length ? `<p><b>${t}：</b>${l.map((p) => name(p) + (look[p][k] > 1 ? ` ${look[p][k]} 支` : '')).join('、')}</p>` : ''; }).join('');
   const box = (k, list, name, look, t) => `<div class="b-side ${k === (half === 'them' && them ? 'foe' : 'box') ? '' : 'off'}"><div class="scroll big"><table id="${k}"><tr><th>${t}</th>${heads(BC)}</tr>${list.map((p) => `<tr><td>${name(p)}</td>${cells(look[p], BC)}</tr>`).join('')}<tr class="total"><td>全隊</td>${cells(sum(look), BC)}</tr></table></div><div class="extra">${extra(list, name, look)}</div></div>`;
   const ids = [...new Set([...g.lineup, ...Object.keys(s.stats)])].filter((p) => s.stats[p]);
-  const run = { us: 0, them: 0 }, who = (nm, p) => (nm === num ? full(p) : /^\d/.test(nm(p)) ? `${nm(p)} 號` : nm(p));
+  const run = { us: 0, them: 0 }, who = (nm, p) => (nm === num ? tag(p) : /^\d/.test(nm(p)) ? `${nm(p)} 號` : nm(p));
   const plays = [...Array(inningsShown(g, s)).keys()].flatMap((i) => (g.first === 'us' ? ['us', 'them'] : ['them', 'us']).map((k) => {
     const from = k === 'us' ? s : them, nm = k === 'us' ? num : them?.num, got = (k === 'us' ? s.line.us : s.line.them)[i] || 0;
     const list = (from?.log || []).filter((e) => e.inn === i + 1 && ['PA', 'RUN'].includes(e.ev.t)); if (!list.length) { run[k] += got; return ''; }
     return `<div class="p-half"><h3>第 ${i + 1} 局・${k === 'us' ? team() : opp(g)}${got ? `<em>得 ${got} 分</em>` : ''}</h3><ol>${list.map((e) => { const n = e.scorers.length; run[k] += n; return `<li><b>${e.ev.t === 'PA' ? who(nm, e.ev.batter) : ''}</b><span>${e.ev.t === 'PA' ? RESULTS[e.res ?? e.ev.res].label : '跑者推進'}${n ? `，${e.scorers.map((p) => who(nm, p)).join('、')}回來得分` : ''}</span>${n ? `<em class="num">${run.us}：${run.them}</em>` : ''}</li>`; }).join('')}</ol></div>`;
   })).join('');
   return `<header class="hero board">${wrap(`<div class="b-top">${back('games', '比賽')}<span class="when">${day(g.date)}</span></div>${vs(x)}${lineScore(x)}`)}</header>
-    ${g.forfeit ? '' : wrap(`<div class="g-cols"><section>${sec('打擊成績')}${them ? `<div class="seg pick"><button data-half="us" class="${half === 'us' ? 'on' : ''}">${team()}</button><button data-half="them" class="${half === 'them' ? 'on' : ''}">${opp(g)}</button></div>` : ''}<div class="boxes ${them ? 'both' : ''}">${box('box', ids, (p) => `<a href="#/p/${p}">${full(p)}</a>`, s.stats, team())}${them ? box('foe', them.list.map((p) => p.id).filter((p) => them.stats[p]?.pa), (p) => who(them.num, p), them.stats, opp(g)) : ''}</div>${words()}</section>
+    ${g.forfeit ? '' : wrap(`<div class="g-cols"><section>${sec('打擊成績')}${them ? `<div class="seg pick"><button data-half="us" class="${half === 'us' ? 'on' : ''}">${team()}</button><button data-half="them" class="${half === 'them' ? 'on' : ''}">${opp(g)}</button></div>` : ''}<div class="boxes ${them ? 'both' : ''}">${box('box', ids, (p) => `<a href="#/p/${p}">${tag(p)}</a>`, s.stats, team())}${them ? box('foe', them.list.map((p) => p.id).filter((p) => them.stats[p]?.pa), (p) => who(them.num, p), them.stats, opp(g)) : ''}</div>${words()}</section>
     ${plays ? `<section>${sec('逐打席紀錄')}<div class="plays">${plays}</div></section>` : ''}</div>${films(db.videos.filter((v) => v.gameId === id))}`)}`;
 }
 
@@ -165,13 +175,14 @@ function render() {
   if (a === 'home' && year === 'all') year = yearsAll[0];
   const body = { home, stats: () => stats(b), players, p: () => player(b), games, g: () => game(b) }[a] || home;
   const links = tabs({ p: 'players', g: 'games' }[a] || a, 'site.html', !!pub);
-  root.innerHTML = `${scores()}<div class="topbar"><div class="wrap"><a class="brand" href="#/">${team()}</a><nav>${links}</nav></div></div>${banner()}<main>${body()}</main><nav class="tabbar"><div>${links}</div></nav>`;
+  stopClips(); root.innerHTML = `${scores()}<div class="topbar"><div class="wrap"><a class="brand" href="#/">${team()}</a><nav>${links}</nav></div></div>${banner()}<main>${body()}</main><nav class="tabbar"><div>${links}</div></nav>`;
   const box = root.querySelector('.scroll.big'), on = box?.querySelector('th.on'); if (on && on.offsetLeft + on.offsetWidth > box.clientWidth) box.scrollLeft = on.offsetLeft + on.offsetWidth - box.clientWidth + 40;  // 正在排序的那一欄要看得到
   watchScroll();
 }
 /** 從首頁點某一項排行進來，成績表先照那一項排 */
 const sortFromUrl = () => { const [a, b] = route(); if (['stats', 'rank'].includes(a) && COLS.some((c) => keyOf(c) === b)) order = { k: b, up: false }; };
 document.addEventListener('click', (e) => {
+  const c = e.target.closest?.('[data-play]'); if (c) return playClip(c);
   const s = e.target.closest?.('[data-sort]'), h = e.target.closest?.('[data-half]'); if (!s && !h) return;
   const left = document.querySelector('.scroll.big')?.scrollLeft || 0, chips = document.querySelector('.chips')?.scrollLeft || 0, y = scrollY;
   if (s) order = { k: s.dataset.sort, up: !s.closest('.chips') && order.k === s.dataset.sort && !order.up }; else half = h.dataset.half;
@@ -179,11 +190,15 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('change', (e) => { if (e.target.matches('select[aria-label="年份"]')) { year = e.target.value; try { navigator.vibrate?.(8); } catch { /* 不支援就算了 */ } render(); } });
 // 影片檔不在這台上就整塊收起來，不留一個壞掉的框
-document.addEventListener('error', (e) => { if (e.target.matches?.('.clip video')) { const s = e.target.closest('section'); e.target.closest('.clip').remove(); if (!s.querySelector('.clip, .film')) s.remove(); } }, true);
+document.addEventListener('error', (e) => { if (e.target.matches?.('.clip :is(video, img)')) { const s = e.target.closest('section'); e.target.closest('.clip').remove(); if (!s.querySelector('.clip, .film')) s.remove(); } }, true);
 addEventListener('hashchange', () => { sortFromUrl(); half = 'us'; render(); scrollTo(0, 0); });
 // App 剛記的比賽會自己進來；資料變了就重畫整頁，停在原本的地方
 if (mine && !pub && src !== 'demo') share.start({ get: () => mine, put(d) { store.save(d); mine = d; sessionStorage.setItem('y', scrollY); location.reload(); },
   done(r) { if (!waiting || r.changed) return; const el = document.querySelector('[data-wait]'); if (el) el.textContent = r.ok ? '還沒有打完的比賽。' : '紀錄暫時讀不到，連上後會自己出現。'; } });
-if (!pub && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// 分頁一直開著也要問有沒有新版（回到畫面、每 5 分鐘）；有新版時由 sw.js 叫這一頁重新載入
+if (!pub && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then((r) => {
+  const ask = () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); };
+  document.addEventListener('visibilitychange', ask); setInterval(ask, 300000);
+}).catch(() => {});
 sortFromUrl(); render();
 const y = sessionStorage.getItem('y'); if (y) { sessionStorage.removeItem('y'); scrollTo(0, +y); }
