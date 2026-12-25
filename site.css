@@ -111,3 +111,13 @@ select { background: linear-gradient(45deg, transparent 50%, var(--sub) 50%) cal
 .no { font-size: 13px; font-weight: 400; color: var(--sub); margin-right: 6px; } .nn { font-size: 15px !important; font-weight: 400; color: var(--sub); }
 .named .boxes .big td:first-child a { display: block; white-space: nowrap; font-size: 15px; font-weight: 600; } .named .boxes .big :is(th, td) { padding-left: 4px; padding-right: 4px; } .named .boxes .big :is(th, td):first-child { padding-left: 10px; max-width: none; width: 104px; }
 @media (max-width: 1023px) { .named #stats .bd { width: 28px; height: 28px; font-size: 13px; } .named #stats :is(th, td):first-child { padding-left: 4px; padding-right: 2px; } .named #stats td:first-child a { gap: 8px; font-size: 15px; } }
+/* 球隊的圖（12-25）：隊徽放導覽和首頁，球衣放球員，全套球衣放成績 */
+.brand img { flex: none; width: 40px; height: 40px; margin-right: 8px; }
+.hero .crest { float: right; width: 108px; height: auto; margin: -12px 0 8px 12px; } .hero .last { clear: both; }
+.band { background: var(--dark); color: var(--on); overflow: hidden; } .band .wrap { position: relative; display: flex; align-items: center; min-height: 128px; } .band h1 { font-size: 34px; } .band img { position: absolute; right: 16px; } .band + .wrap { padding-top: 16px; }
+.band.jersey img { height: 108px; top: 10px; right: 28px; filter: drop-shadow(0 0 10px rgba(255, 205, 90, .65)) drop-shadow(0 2px 6px rgba(0, 0, 0, .5)); }
+.band.uniform .wrap::after { content: ''; position: absolute; right: 0; bottom: 0; width: 240px; height: 16px; background: linear-gradient(transparent, var(--dark)); } .band.uniform img { height: 270px; top: 0; }
+@media (min-width: 1024px) {
+  .band .wrap { min-height: 208px; } .band h1 { font-size: 44px; } .band img { right: 48px; } .band.jersey img { height: 176px; top: 16px; right: 60px; } .band.uniform img { height: 440px; top: 4px; } .band.uniform .wrap::after { width: 400px; height: 25px; } .band + .wrap { padding-top: 24px; }
+  .hero:not(.board) > .wrap { position: relative; } .hero .crest { width: 168px; margin: -16px 0 0 32px; }
+}

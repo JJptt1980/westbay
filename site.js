@@ -93,6 +93,9 @@ function playClip(cover) {
 addEventListener('pagehide', stopClips);
 const films = (list) => (list.length ? `<section>${sec('精華影片')}<div class="films">${list.map((v) => `${/^private\/[\w-]+\.mp4$/.test(v.url) ? `<figure class="clip"><button class="cover" data-play="${esc(media(v.url))}" aria-label="播放 ${esc(v.title)}"><img src="${esc(media(v.url.replace('.mp4', '.jpg')))}" alt="">${ic('play')}</button><figcaption>${filmText(v)}</figcaption></figure>` : `<a class="film" href="${esc(v.url)}" target="_blank" rel="noopener">${ic('play')}<div>${filmText(v)}</div></a>`}`).join('')}</div></section>` : '');
 
+/** 頁首：深色底，右邊放球隊的圖（art/） */
+const band = (t, img) => `<header class="band ${img}">${wrap(`<h1>${t}</h1><img src="art/${img}.webp" alt="">`)}</header>`;
+
 /* 首頁：只講球隊 */
 function home() {
   const s = st.seasons[year], x = shown().find((g) => g.out);
@@ -102,7 +105,7 @@ function home() {
     return `<div class="lead"><h3><a href="#/stats/${k}">${BOARDS[k].label}</a></h3>${l.map((r, i) => `<a class="${i ? '' : 'top'}" href="#/p/${r.player.id}" aria-label="${full(r.player.id)}"><em class="num">${r.rank}</em>${badge(r.player, i ? '' : 'big')}${nick[r.player.id] ? `<span>${name(r.player.id)}</span>` : ''}<b class="num">${v(r)}</b></a>`).join('')}</div>`;
   }).join('');
   const t = s.team, facts = [['戰績', wl(s)], ['勝率', pct(s)], ['得分', s.rs], ['失分', s.ra], ['打擊率', fmtRate(avg(t))], ['上壘率', fmtRate(obp(t))], ['長打率', fmtRate(slg(t))], ['安打', t.h]];
-  return `<header class="hero">${wrap(`<div class="hero-t"><h1>${team()}</h1><p>${year} 球季・${wl(s)}</p><p class="when">最近一場　${day(x.game.date)}</p></div><div class="last">${vs(x)}${lineScore(x)}<a class="go" href="#/g/${x.game.id}">看這場比賽</a></div>`)}</header>
+  return `<header class="hero">${wrap(`<img class="crest" src="art/crest.webp" alt="West Bay 隊徽" width="720" height="718"><div class="hero-t"><h1>${team()}</h1><p>${year} 球季・${wl(s)}</p><p class="when">最近一場　${day(x.game.date)}</p></div><div class="last">${vs(x)}${lineScore(x)}<a class="go" href="#/g/${x.game.id}">看這場比賽</a></div>`)}</header>
     ${wrap(`<section>${sec('隊內排行', '全部成績', 'stats')}<div class="leads">${leads}</div></section>
     <section>${sec('球隊成績', '歷年', 'stats/team')}<dl class="facts">${facts.map(([n, v]) => `<div><dt>${n}</dt><dd class="num">${v}</dd></div>`).join('')}</dl></section>
     ${films(db.videos.filter((v) => v.year === year && (v.kind === 'season' || v.gameId)))}`)}`;
@@ -113,19 +116,19 @@ function stats(what) {
   const isTeam = what === 'team', seg = `<div class="seg pick"><a href="#/stats" class="${isTeam ? '' : 'on'}">球員</a><a href="#/stats/team" class="${isTeam ? 'on' : ''}">球隊</a></div>`;
   if (isTeam) {
     const C = COLS.slice(1).filter(([h]) => h !== '得分');
-    return wrap(`${title('成績')}<div class="bar">${seg}</div>${st.years.length ? `<div class="scroll big"><table id="team"><tr><th>年</th><th>場</th><th>勝</th><th>敗</th><th>和</th><th>勝率</th><th>得分</th><th>失分</th>${heads(C)}</tr>${st.years.map((y) => { const s = st.seasons[y]; return `<tr><td><b>${y}</b></td><td>${s.w + s.l + s.t}</td><td>${s.w}</td><td>${s.l}</td><td>${s.t}</td><td>${pct(s)}</td><td>${s.rs}</td><td>${s.ra}</td>${cells(s.team, C)}</tr>`; }).join('')}</table></div>` : empty}`);
+    return band('成績', 'uniform') + wrap(`<div class="bar">${seg}</div>${st.years.length ? `<div class="scroll big"><table id="team"><tr><th>年</th><th>場</th><th>勝</th><th>敗</th><th>和</th><th>勝率</th><th>得分</th><th>失分</th>${heads(C)}</tr>${st.years.map((y) => { const s = st.seasons[y]; return `<tr><td><b>${y}</b></td><td>${s.w + s.l + s.t}</td><td>${s.w}</td><td>${s.l}</td><td>${s.t}</td><td>${pct(s)}</td><td>${s.rs}</td><td>${s.ra}</td>${cells(s.team, C)}</tr>`; }).join('')}</table></div>` : empty}`);
   }
   const rate = Object.values(KEY).includes(order.k), n = year === 'all' ? Object.values(st.seasons).reduce((t, s) => t + s.games, 0) : st.seasons[year]?.games || 0, col = COLS.find((c) => keyOf(c) === order.k);
   const all = Object.values(st.players).map((p) => ({ p: p.player, l: year === 'all' ? p.career : p.seasons[year] })).filter((r) => r.l?.pa), rows = all.filter((r) => !rate || r.l.pa >= minPA(n));
   rows.sort((a, b) => ((valOf(col, b.l) ?? -1) - (valOf(col, a.l) ?? -1)) * (order.up ? -1 : 1) || b.l.pa - a.l.pa || byNum(a.p, b.p));
-  return wrap(`${title('成績')}<div class="bar">${seg}${pickYear(true)}</div>${all.length ? `<div class="one"><div class="chips">${['avg', 'h', 'rbi', 'r', 'ops', 'hr', 'b2', 'b3', 'bb', 'k', 'obp', 'slg'].map((k) => `<button data-sort="${k}" class="${k === order.k ? 'on' : ''}">${COLS.find((c) => keyOf(c) === k)[0]}</button>`).join('')}</div>${rows.map((r) => { const v = valOf(col, r.l); return `<a href="#/p/${r.p.id}"><em class="num">${rows.findIndex((q) => valOf(col, q.l) === v) + 1}</em>${badge(r.p)}<span>${label(r.p.id)}</span><b class="num">${rate ? fmtRate(v) : v}</b></a>`; }).join('')}<h2>完整成績</h2><p class="tip">左右滑看全部欄位</p></div><div class="scroll big"><table id="stats"><tr><th>球員</th>${tableCols().map((c) => { const k = keyOf(c), on = k === order.k; return `<th class="${on ? 'on' : ''}" aria-sort="${on ? (order.up ? 'ascending' : 'descending') : 'none'}"><button data-sort="${k}">${c[0]}${on ? `<i>${order.up ? '▲' : '▼'}</i>` : ''}</button></th>`; }).join('')}</tr>
+  return band('成績', 'uniform') + wrap(`<div class="bar">${seg}${pickYear(true)}</div>${all.length ? `<div class="one"><div class="chips">${['avg', 'h', 'rbi', 'r', 'ops', 'hr', 'b2', 'b3', 'bb', 'k', 'obp', 'slg'].map((k) => `<button data-sort="${k}" class="${k === order.k ? 'on' : ''}">${COLS.find((c) => keyOf(c) === k)[0]}</button>`).join('')}</div>${rows.map((r) => { const v = valOf(col, r.l); return `<a href="#/p/${r.p.id}"><em class="num">${rows.findIndex((q) => valOf(col, q.l) === v) + 1}</em>${badge(r.p)}<span>${label(r.p.id)}</span><b class="num">${rate ? fmtRate(v) : v}</b></a>`; }).join('')}<h2>完整成績</h2><p class="tip">左右滑看全部欄位</p></div><div class="scroll big"><table id="stats"><tr><th>球員</th>${tableCols().map((c) => { const k = keyOf(c), on = k === order.k; return `<th class="${on ? 'on' : ''}" aria-sort="${on ? (order.up ? 'ascending' : 'descending') : 'none'}"><button data-sort="${k}">${c[0]}${on ? `<i>${order.up ? '▲' : '▼'}</i>` : ''}</button></th>`; }).join('')}</tr>
     ${rows.map((r) => `<tr><td><a href="#/p/${r.p.id}">${badge(r.p)}<b>${label(r.p.id)}</b></a></td>${tableCols().map((c) => `<td class="${keyOf(c) === order.k ? 'on' : ''}">${typeof c[1] === 'function' ? fmtRate(valOf(c, r.l)) : valOf(c, r.l)}</td>`).join('')}</tr>`).join('')}</table></div>
     <p class="tip">點欄位名稱可以排序。${rate && rows.length < all.length ? `比率類要滿 ${minPA(n)} 個打席才列入。` : ''}</p>${words()}` : empty}`);
 }
 /* 球員名單 */
 function players() {
   const list = db.players.filter((p) => st.players[p.id].games.length).sort(byNum);
-  return wrap(`${title('球員')}${list.length ? `<div class="roster">${list.map((p) => { const c = st.players[p.id].career; return `<a href="#/p/${p.id}">${badge(p, 'big')}<div><b>${label(p.id)}</b><span class="num">${c.g} 場・打擊率 ${fmtRate(avg(c))}</span></div>${ic('next')}</a>`; }).join('')}</div>` : empty}${pub ? '' : `<a class="to-list" href="index.html#/team">改球員名單${ic('next')}</a>`}`);
+  return `${band('球員', 'jersey')}${wrap(`${list.length ? `<div class="roster">${list.map((p) => { const c = st.players[p.id].career; return `<a href="#/p/${p.id}">${badge(p, 'big')}<div><b>${label(p.id)}</b><span class="num">${c.g} 場・打擊率 ${fmtRate(avg(c))}</span></div>${ic('next')}</a>`; }).join('')}</div>` : empty}${pub ? '' : `<a class="to-list" href="index.html#/team">改球員名單${ic('next')}</a>`}`)}`;
 }
 /* 個人頁：橫幅、今年和生涯、球員卡、歷年、每場 */
 const NOW = [['場', 'g'], ['打數', 'ab'], ['打擊率', avg], ['全壘打', 'hr'], ['打點', 'rbi'], ['得分', 'r'], ['OPS', ops]];
@@ -175,7 +178,7 @@ function render() {
   if (a === 'home' && year === 'all') year = yearsAll[0];
   const body = { home, stats: () => stats(b), players, p: () => player(b), games, g: () => game(b) }[a] || home;
   const links = tabs({ p: 'players', g: 'games' }[a] || a, 'site.html', !!pub);
-  stopClips(); root.innerHTML = `${scores()}<div class="topbar"><div class="wrap"><a class="brand" href="#/">${team()}</a><nav>${links}</nav></div></div>${banner()}<main>${body()}</main><nav class="tabbar"><div>${links}</div></nav>`;
+  stopClips(); root.innerHTML = `${scores()}<div class="topbar"><div class="wrap"><a class="brand" href="#/"><img src="art/crest-s.webp" alt="" width="40" height="40">${team()}</a><nav>${links}</nav></div></div>${banner()}<main>${body()}</main><nav class="tabbar"><div>${links}</div></nav>`;
   const box = root.querySelector('.scroll.big'), on = box?.querySelector('th.on'); if (on && on.offsetLeft + on.offsetWidth > box.clientWidth) box.scrollLeft = on.offsetLeft + on.offsetWidth - box.clientWidth + 40;  // 正在排序的那一欄要看得到
   watchScroll();
 }
